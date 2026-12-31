@@ -8,10 +8,16 @@
   hyperframes-player { display: block; width: 800px; height: 450px; }
   p { margin: 0 0 12px; } #bar { margin-top: 12px; display: flex; gap: 12px; align-items: center; }
   button { font: inherit; padding: 6px 14px; } code { font-size: 18px; }
+  /* Drawn from the page's real mouse events, because a screenshot does not include the mouse pointer. */
+  #pointer { position: fixed; z-index: 9; width: 26px; height: 26px; margin: -16px 0 0 -16px; border: 3px solid #ffb000; border-radius: 50%; pointer-events: none; display: none; }
+  #pointer.down { background: #ffb000aa; }
+  #input { position: fixed; right: 26px; top: 24px; font-weight: 600; color: #a05a00; }
 </style>
 <p id="note"></p>
 <div id="stage"></div>
 <div id="bar"></div>
+<div id="pointer"></div>
+<div id="input"></div>
 <script>
   // ?case=right-click|seek|volume & build=main|fix
   const q = new URLSearchParams(location.search);
@@ -44,5 +50,15 @@
     bar.append(out);
   };
   document.head.append(script);
+  const at = (e) => { pointer.style.display = "block"; pointer.style.left = e.clientX + "px"; pointer.style.top = e.clientY + "px"; };
+  addEventListener("mousemove", at, true);
+  let timer, count = 0;
+  addEventListener("mousedown", (e) => {
+    at(e);
+    pointer.classList.add("down");
+    input.textContent = ["Left click", "Middle click", "Right click"][e.button] + (kind === "seek" ? " " + ++count : "");
+    clearTimeout(timer);
+    timer = setTimeout(() => { pointer.classList.remove("down"); if (kind !== "seek") input.textContent = ""; }, 1500);
+  }, true);
 </script>
 </html>
