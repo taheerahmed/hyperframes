@@ -1,6 +1,12 @@
 // Plays one scenario on the page with ordinary DOM events, and draws the pointer that a screen capture leaves out.
 (() => {
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
+  let queued = 0, go = null;
+  const beat = async () => { if (queued > 0) queued--; else await new Promise((r) => { go = r; }); };
+  const next = () => { if (go) { const g = go; go = null; g(); } else queued++; };
+  // F8 plays the next step, so every step can be captured.
+  addEventListener("keydown", (e) => { if (e.key !== "F8") return; e.preventDefault(); e.stopImmediatePropagation(); parent !== window ? parent.postMessage("next", "*") : next(); }, true);
+  addEventListener("message", (e) => { if (e.source === parent && e.data === "next") next(); });
   for (const m of ["setPointerCapture", "releasePointerCapture"]) {
     const real = Element.prototype[m];
     Element.prototype[m] = function (id) { try { real.call(this, id); } catch {} };
@@ -17,28 +23,27 @@
   const show = (x, y) => { at = [x, y]; cursor.style.transform = `translate(${x - 3}px,${y - 2}px)`; };
   const spot = (el, fx = 0.5, fy = 0.5) => { const r = el.getBoundingClientRect(); return [r.left + r.width * fx, r.top + r.height * fy]; };
   const fire = (el, Kind, type, extra = {}) => el.dispatchEvent(new Kind(type, { bubbles: true, cancelable: true, composed: true, clientX: at[0], clientY: at[1], pointerId: 1, isPrimary: true, pointerType: "mouse", ...extra }));
-  async function glide(x, y, ms, onStep) {
-    const [x0, y0] = at; const n = Math.max(1, Math.round(ms / 40));
-    for (let i = 1; i <= n; i++) { show(x0 + ((x - x0) * i) / n, y0 + ((y - y0) * i) / n); onStep?.(); await sleep(40); }
+  async function glide(x, y, steps, onStep) {
+    const [x0, y0] = at;
+    for (let i = 1; i <= steps; i++) { await beat(); show(x0 + ((x - x0) * i) / steps, y0 + ((y - y0) * i) / steps); onStep?.(); }
   }
   async function click(el, button = 0) {
-    await glide(...spot(el), 900); await sleep(300);
+    await glide(...spot(el), 2); await beat();
     fire(el, PointerEvent, "pointerdown", { button, buttons: 1 }); fire(el, MouseEvent, "mousedown", { button });
     fire(el, PointerEvent, "pointerup", { button }); fire(el, MouseEvent, "mouseup", { button });
     if (button === 2) fire(el, MouseEvent, "contextmenu", { button }); else el.click();
-    await sleep(900);
+    await settle(80);
   }
-  async function press(el, from, to, ms = 2500) {
-    await glide(...spot(el, ...from), 900); await sleep(300);
+  async function press(el, from, to, steps) {
+    await glide(...spot(el, ...from), 1); await beat();
     fire(el, PointerEvent, "pointerdown", { buttons: 1 });
-    await glide(...spot(el, ...to), ms, () => fire(el, PointerEvent, "pointermove", { buttons: 1 }));
-    fire(el, PointerEvent, "pointerup"); await sleep(1500);
+    if (steps) await glide(...spot(el, ...to), steps, () => fire(el, PointerEvent, "pointermove", { buttons: 1 }));
+    await beat(); fire(el, PointerEvent, "pointerup"); await settle();
   }
   async function retype(input, value) {
     input.focus(); input.select?.();
     const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
-    for (let i = 1; i <= value.length; i++) { set.call(input, value.slice(0, i)); fire(input, InputEvent, "input"); await sleep(130); }
-    await sleep(500);
+    for (const n of [Math.ceil(value.length / 2), value.length]) { await beat(); set.call(input, value.slice(0, n)); fire(input, InputEvent, "input"); }
   }
   const key = (el, k) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, code: k, bubbles: true, cancelable: true }));
   const picker = async () => { await click(q('[aria-label="Pick color color"]')); return q('[role="dialog"] .cursor-crosshair'); };
@@ -46,18 +51,18 @@
   const scenes = {
     async "studio-color-picker-hue"() {
       const square = await picker();
-      await press(square, [0.99, 0.02], [0.99, 1]);
-      await press(square, [0.99, 0.99], [0.99, 0]);
+      await press(square, [0.99, 0.02], [0.99, 1], 5);
+      await press(square, [0.99, 0.99], [0.99, 0], 5);
     },
     async "studio-color-picker-transparent-fill"() {
       const square = await picker();
-      await press(square, [0.7, 0.2], [0.7, 0.2], 80);
+      await press(square, [0.7, 0.2], [0.7, 0.2], 0);
       const hex = q('[role="dialog"] input:not([type=range])');
-      await click(hex); await retype(hex, "#FFCC00"); hex.blur(); await sleep(1500);
+      await click(hex); await retype(hex, "#FFCC00"); await beat(); hex.blur();
     },
     async "studio-export-special-folder-names"() {
       await click([...document.querySelectorAll("button")].filter((b) => /^Export/.test(b.textContent.trim())).at(-1));
-      await sleep(5500);
+      for (let i = 0; i < 8; i++) { await beat(); await settle(550); }
       await click(q('[aria-label^="Delete "]')); await click(named("button", "Delete?"));
     },
     async "studio-folder-rename-open-file"() {
@@ -65,23 +70,23 @@
       await click(row("intro.html"));
       await click(row("scenes"), 2); await click(named('[role="menuitem"]', "Rename"));
       const input = document.activeElement.matches("input") ? document.activeElement : q("input");
-      await retype(input, "parts"); key(input, "Enter"); await sleep(1500);
+      await retype(input, "parts"); await beat(); key(input, "Enter"); await settle(500);
       const editor = q(".cm-content"); const walk = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
       let node; while ((node = walk.nextNode()) && !node.data.includes("Welcome"));
       const range = document.createRange(); const i = node.data.indexOf("Welcome");
       range.setStart(node, i); range.setEnd(node, i + 7);
-      const r = range.getBoundingClientRect(); await glide(r.left + r.width / 2, r.top + 10, 900);
-      editor.focus(); getSelection().removeAllRanges(); getSelection().addRange(range); await sleep(900);
-      document.execCommand("insertText", false, "Hello"); await sleep(1500);
+      const r = range.getBoundingClientRect(); await glide(r.left + r.width / 2, r.top + 10, 2);
+      editor.focus(); getSelection().removeAllRanges(); getSelection().addRange(range); await beat();
+      document.execCommand("insertText", false, "Hello"); await settle(600); await beat();
     },
     async "studio-timeline-drop-comment"() {
       const tile = q('[aria-label^="lake"]'); const dataTransfer = new DataTransfer();
-      await glide(...spot(tile), 900); await sleep(300);
+      await glide(...spot(tile), 2); await beat();
       fire(tile, DragEvent, "dragstart", { dataTransfer });
       const lane = [...document.querySelectorAll(".frame")].at(-1).getBoundingClientRect();
       const over = (type) => { const el = document.elementFromPoint(...at); el && fire(el, DragEvent, type, { dataTransfer }); };
-      await glide(lane.left + 420, lane.top + 110, 2500, () => over("dragover"));
-      await sleep(500); over("drop"); fire(tile, DragEvent, "dragend", { dataTransfer }); await sleep(1500);
+      await glide(lane.left + 420, lane.top + 110, 5, () => over("dragover"));
+      await beat(); over("drop"); fire(tile, DragEvent, "dragend", { dataTransfer });
     },
     async "player-rate"() {
       const player = q("hyperframes-player");
@@ -90,7 +95,7 @@
   };
   const { scene } = document.currentScript.dataset;
   addEventListener("load", async () => {
-    document.body.append(tag, cursor); show(...at); await sleep(2500);
+    document.body.append(tag, cursor); show(...at); if (q("#root")) q("#root").ariaHidden = "true"; await settle(500);
     try { await scenes[scene](); document.title += " (done)"; } catch (e) { document.title = "FAILED " + e.message; }
   });
 })();
