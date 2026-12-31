@@ -48,7 +48,24 @@
   const key = (el, k) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, code: k, bubbles: true, cancelable: true }));
   const picker = async () => { await click(q('[aria-label="Pick color color"]')); return q('[role="dialog"] .cursor-crosshair'); };
   const row = (name) => [...document.querySelectorAll("button, [role=treeitem], [draggable]")].find((e) => e.textContent.trim() === name);
+  async function scrub(value) {
+    const input = q("#time"); await glide(...spot(input, 0.015 + value * 0.97), 1); await beat();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, String(value)); fire(input, InputEvent, "input"); await settle(60);
+  }
   const scenes = {
+    async "studio-auto-rotate"() {
+      await scrub(0.25);
+      await click(q('[aria-label="Auto-rotate along path"]')); await settle(500);
+      await scrub(0.5); await scrub(0.75); await scrub(1);
+      await click(q('[aria-label="Auto-rotate along path"]')); await settle(500);
+      await scrub(0.75);
+    },
+    async "studio-motion-path-settings"() {
+      await scrub(0.5); await scrub(1);
+      const node = [...document.querySelectorAll("svg circle.pointer-events-auto")][1];
+      await press(node, [0.5, 0.5], [0.5, -4], 3); await settle(600);
+      await scrub(0.5); await scrub(1);
+    },
     async "studio-color-picker-hue"() {
       const square = await picker();
       await press(square, [0.99, 0.02], [0.99, 1], 5);
