@@ -27,6 +27,10 @@
     player.setAttribute("src", "film.mp4");
     stage.append(player);
     if (kind === "volume") bar.innerHTML = '<code>volume="loud"</code>';
+    // Gives the bar a name so that a test browser can point at it.
+    const track = player.shadowRoot.querySelector(".hfp-scrubber");
+    track.setAttribute("role", "slider");
+    track.setAttribute("aria-label", "Progress bar");
     if (kind !== "seek") return;
     player.addEventListener("ready", () => { player.currentTime = 3; show(); }, { once: true });
     const out = document.createElement("code");
