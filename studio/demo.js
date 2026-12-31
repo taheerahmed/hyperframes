@@ -95,7 +95,7 @@
   };
   const { scene } = document.currentScript.dataset;
   addEventListener("load", async () => {
-    document.body.append(tag, cursor); show(...at); if (q("#root")) q("#root").ariaHidden = "true"; await settle(500);
+    document.documentElement.append(tag, cursor); show(...at); if (q("#root")) q("#root").ariaHidden = "true"; await settle(500);
     try { await scenes[scene](); document.title += " (done)"; } catch (e) { document.title = "FAILED " + e.message; }
   });
 })();
