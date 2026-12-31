@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Player check</title>
+<style>
+  body { margin: 0; padding: 24px; font: 18px/1.5 system-ui, sans-serif; color: #111; background: #fff; }
+  hyperframes-player { display: block; width: 800px; height: 450px; }
+  p { margin: 0 0 12px; } #bar { margin-top: 12px; display: flex; gap: 12px; align-items: center; }
+  button { font: inherit; padding: 6px 14px; } code { font-size: 18px; }
+</style>
+<p id="note"></p>
+<div id="stage"></div>
+<div id="bar"></div>
+<script>
+  // ?case=right-click|seek|volume & build=main|fix
+  const q = new URLSearchParams(location.search);
+  const kind = q.get("case"), fixed = q.get("build") === "fix";
+  note.textContent = fixed ? "Player built with this fix" : "Player built from main";
+  const script = document.createElement("script");
+  script.src = (fixed ? kind : "main") + ".js";
+  script.onload = () => {
+    const player = document.createElement("hyperframes-player");
+    player.setAttribute("type", "video/mp4");
+    player.setAttribute("controls", "");
+    if (kind === "volume") player.setAttribute("volume", "loud");
+    player.setAttribute("src", "film.mp4");
+    stage.append(player);
+    if (kind === "volume") bar.innerHTML = '<code>volume="loud"</code>';
+    if (kind !== "seek") return;
+    player.addEventListener("ready", () => { player.currentTime = 3; show(); }, { once: true });
+    const out = document.createElement("code");
+    const show = () => { out.textContent = "player.currentTime = " + player.currentTime; };
+    for (const step of [-10, 10]) {
+      const b = document.createElement("button");
+      b.textContent = step < 0 ? "Back 10 s" : "Forward 10 s";
+      b.onclick = () => { player.currentTime += step; show(); };
+      bar.append(b);
+    }
+    bar.append(out);
+  };
+  document.head.append(script);
+</script>
+</html>
