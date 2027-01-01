@@ -52,7 +52,14 @@
     const input = q("#time"); await glide(...spot(input, 0.015 + value * 0.97), 1); await beat();
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, String(value)); fire(input, InputEvent, "input"); await settle(60);
   }
+  const seekAll = async (times) => {
+    cursor.style.display = "none";
+    for (const t of times) { await beat(); for (const p of document.querySelectorAll("hyperframes-player")) p.seek(t); q("#t").textContent = t.toFixed(2) + " s"; await settle(250); }
+  };
   const scenes = {
+    "device-frame": () => seekAll([0, 0.2, 0.4, 0.7, 1.5, 3]),
+    "emoji-text": () => seekAll([0, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.5, 2, 2.5, 2.9]),
+    "short-hex": () => seekAll([0, 0.9, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.2]),
     async "studio-auto-rotate"() {
       await scrub(0.25);
       await click(q('[aria-label="Auto-rotate along path"]')); await settle(500);
@@ -63,7 +70,7 @@
     async "studio-motion-path-settings"() {
       await scrub(0.5); await scrub(1);
       const node = [...document.querySelectorAll("svg circle.pointer-events-auto")][1];
-      await press(node, [0.5, 0.5], [0.5, -4], 3); await settle(600);
+      await press(node, [0.5, 0.5], [0.5, -2.6], 3); await settle(600);
       await scrub(0.5); await scrub(1);
     },
     async "studio-color-picker-hue"() {
