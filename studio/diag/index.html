@@ -1,6 +1,0 @@
-<!doctype html><meta name="robots" content="noindex"><title>diag</title><pre id="o"></pre><iframe id="f" src="../short-hex-after/light-leak.html" width="640" height="360"></iframe><script>
-const o=document.getElementById("o"),g=document.createElement("canvas").getContext("webgl");const x=g&&g.getExtension("WEBGL_debug_renderer_info");
-const log=(s)=>{o.textContent+=s+"\n"};log("webgl "+!!g+" "+(x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):""));
-const f=document.getElementById("f");for(const k of ["log","warn","error"]){const t=setInterval(()=>{const c=f.contentWindow&&f.contentWindow.console;if(c&&!c["_"+k]){const r=c[k];c["_"+k]=1;c[k]=(...a)=>{log(k+": "+a.map(String).join(" ").slice(0,300));r.apply(c,a)}}},0);setTimeout(()=>clearInterval(t),3000)}
-setTimeout(()=>{const w=f.contentWindow;log("HyperShader "+typeof w.HyperShader+" canvas "+!!w.document.getElementById("gl-canvas")+" timelines "+Object.keys(w.__timelines||{})+" ready "+JSON.stringify(w.__hf?.shaderTransitions||null));},4000);
-</script>

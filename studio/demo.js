@@ -58,8 +58,14 @@
   };
   const scenes = {
     "device-frame": () => seekAll([0, 0.2, 0.4, 0.7, 1.5, 3]),
-    "emoji-text": () => seekAll([0, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.5, 2, 2.5, 2.9]),
+    "emoji-text": () => seekAll([0, 0.3, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.4, 2]),
     "notes-text": () => seekAll([2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.9]),
+    async "capture-images"() {
+      cursor.style.display = "none"; await beat();
+      const list = window.eval(window.LISTING);
+      q("#out").textContent = list.filter((a) => a.type === "Image").map((a) => a.url.replace(location.href.replace(/[^/]*$/, ""), "")).join("\n") || "(none)";
+      q("#raw").textContent = JSON.stringify(list);
+    },
     "short-hex": () => seekAll([0, 0.9, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.2]),
     async "studio-auto-rotate"() {
       await scrub(0.25);
